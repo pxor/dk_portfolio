@@ -1,0 +1,58 @@
+@page "/admin"
+@page "/admin/dashboard"
+@layout DKPortfolio.Web.Components.Layout.AdminLayout
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject ICollectionService CollectionSvc
+
+<PageTitle>Dashboard — DK Admin</PageTitle>
+
+<div class="admin-page-header">
+    <h1>Dashboard</h1>
+</div>
+
+<div class="admin-stats">
+    <div class="stat-card">
+        <span class="stat-value">@_totalCollections</span>
+        <span class="stat-label">Total Collections</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@_publishedCollections</span>
+        <span class="stat-label">Published</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@(_totalCollections - _publishedCollections)</span>
+        <span class="stat-label">Drafts</span>
+    </div>
+</div>
+
+<div class="admin-quick-links">
+    <h2>Quick Actions</h2>
+    <div class="quick-link-grid">
+        <a href="/admin/collections/create" class="quick-link-card">
+            <span class="quick-link-icon">+</span>
+            <span>New Collection</span>
+        </a>
+        <a href="/admin/collections" class="quick-link-card">
+            <span>Manage Collections</span>
+        </a>
+        <a href="/admin/about" class="quick-link-card">
+            <span>Edit About</span>
+        </a>
+        <a href="/admin/contact" class="quick-link-card">
+            <span>Edit Contact</span>
+        </a>
+    </div>
+</div>
+
+@code {
+    private int _totalCollections;
+    private int _publishedCollections;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await CollectionSvc.GetAllAsync();
+        _totalCollections = all.Count;
+        _publishedCollections = all.Count(c => c.IsPublished);
+    }
+}

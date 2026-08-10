@@ -1,0 +1,178 @@
+@page "/admin/collections/{Id:int}/edit"
+@layout DKPortfolio.Web.Components.Layout.AdminLayout
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject ICollectionService CollectionSvc
+@inject ImageUploadService ImageSvc
+@inject NavigationManager Nav
+
+<PageTitle>Edit Collection — DK Admin</PageTitle>
+
+@if (_model is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="admin-page-header">
+        <h1>Edit — @_model.Name</h1>
+        <a href="/admin/collections" class="admin-btn">Back</a>
+    </div>
+
+    <EditForm Model="_model" OnValidSubmit="HandleSubmit" class="admin-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="admin-validation-summary" />
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Collection Name</label>
+                <InputText @bind-Value="_model.Name" class="form-input" />
+                <ValidationMessage For="() => _model.Name" />
+            </div>
+        </div>
+
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label>Year</label>
+                <InputNumber @bind-Value="_model.Year" class="form-input" />
+            </div>
+            <div class="form-group">
+                <label>Season</label>
+                <InputSelect @bind-Value="_model.Season" class="form-input form-select">
+                    <option value="SS">Spring / Summer (SS)</option>
+                    <option value="AW">Autumn / Winter (AW)</option>
+                    <option value="RS">Resort (RS)</option>
+                    <option value="PF">Pre-Fall (PF)</option>
+                </InputSelect>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Description</label>
+            <InputTextArea @bind-Value="_model.Description" class="form-input form-textarea" rows="5" />
+        </div>
+
+        <div class="form-group">
+            <label>Cover Image</label>
+            <InputFile OnChange="HandleCoverImage" class="form-file-input" accept="image/*" />
+            @if (!string.IsNullOrEmpty(_model.CoverImageUrl))
+            {
+                <div class="image-preview">
+                    <img src="@_model.CoverImageUrl" alt="Cover preview" />
+                    <button type="button" class="image-remove-btn" @onclick="RemoveCover">Remove</button>
+                </div>
+            }
+        </div>
+
+        <div class="form-group form-checkbox-group">
+            <InputCheckbox @bind-Value="_model.IsPublished" id="isPublished" />
+            <label for="isPublished">Published</label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
+                @(_saving ? "Saving..." : "Save Changes")
+            </button>
+        </div>
+    </EditForm>
+
+    <div class="admin-section-divider">
+        <h2>Lookbook Images</h2>
+        <p class="admin-section-hint">Add photos for the collection detail page.</p>
+    </div>
+
+    <div class="admin-items-list">
+        @foreach (var item in _items)
+        {
+            <div class="admin-item-row">
+                @if (!string.IsNullOrEmpty(item.ImageUrl))
+                {
+                    <img src="@item.ImageUrl" alt="Item" class="admin-item-thumb" />
+                }
+                <div class="admin-item-meta">
+                    <input type="text" class="form-input" value="@item.Title"
+                           @onchange="e => item.Title = e.Value?.ToString()" placeholder="Title (optional)" />
+                    <input type="text" class="form-input" value="@item.Description"
+                           @onchange="e => item.Description = e.Value?.ToString()" placeholder="Caption (optional)" />
+                    <button class="admin-action-link admin-action-danger"
+                            @onclick="() => DeleteItem(item)">Remove</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="admin-add-item">
+        <h3>Add Image</h3>
+        <InputFile OnChange="HandleAddItem" class="form-file-input" accept="image/*" />
+        @if (_addingItem)
+        {
+            <p class="admin-saving-indicator">Uploading...</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Collection? _model;
+    private List<CollectionItem> _items = [];
+    private bool _saving;
+    private bool _addingItem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _model = await CollectionSvc.GetByIdAsync(Id);
+        if (_model is not null)
+            _items = [.._model.Items];
+        else
+            Nav.NavigateTo("/admin/collections");
+    }
+
+    private async Task HandleCoverImage(InputFileChangeEventArgs e)
+    {
+        var url = await ImageSvc.UploadAsync(e.File);
+        if (url is not null && _model is not null)
+            _model.CoverImageUrl = url;
+    }
+
+    private void RemoveCover()
+    {
+        if (_model is null) return;
+        ImageSvc.DeleteImage(_model.CoverImageUrl);
+        _model.CoverImageUrl = null;
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (_model is null) return;
+        _saving = true;
+
+        // Save item metadata changes
+        foreach (var item in _items)
+            await CollectionSvc.UpdateItemAsync(item);
+
+        await CollectionSvc.UpdateAsync(_model);
+        _saving = false;
+        Nav.NavigateTo("/admin/collections");
+    }
+
+    private async Task HandleAddItem(InputFileChangeEventArgs e)
+    {
+        _addingItem = true;
+        var url = await ImageSvc.UploadAsync(e.File);
+        if (url is not null)
+        {
+            var item = new CollectionItem { CollectionId = Id, ImageUrl = url };
+            await CollectionSvc.AddItemAsync(item);
+            _items.Add(item);
+        }
+        _addingItem = false;
+    }
+
+    private async Task DeleteItem(CollectionItem item)
+    {
+        ImageSvc.DeleteImage(item.ImageUrl);
+        await CollectionSvc.DeleteItemAsync(item.Id);
+        _items.Remove(item);
+    }
+}

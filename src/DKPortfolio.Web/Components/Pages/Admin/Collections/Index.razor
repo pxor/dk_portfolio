@@ -1,0 +1,99 @@
+@page "/admin/collections"
+@layout DKPortfolio.Web.Components.Layout.AdminLayout
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject ICollectionService CollectionSvc
+@inject NavigationManager Nav
+
+<PageTitle>Collections — DK Admin</PageTitle>
+
+<div class="admin-page-header">
+    <h1>Collections</h1>
+    <a href="/admin/collections/create" class="admin-btn admin-btn-primary">+ New Collection</a>
+</div>
+
+@if (_collections.Count == 0)
+{
+    <p class="admin-empty">No collections yet. <a href="/admin/collections/create">Create the first one.</a></p>
+}
+else
+{
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Season / Year</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var col in _collections)
+            {
+                <tr>
+                    <td class="admin-table-name">@col.Name</td>
+                    <td>@col.Season @col.Year</td>
+                    <td>—</td>
+                    <td>
+                        <span class="status-badge @(col.IsPublished ? "status-published" : "status-draft")">
+                            @(col.IsPublished ? "Published" : "Draft")
+                        </span>
+                    </td>
+                    <td class="admin-table-actions">
+                        <a href="/admin/collections/@col.Id/edit" class="admin-action-link">Edit</a>
+                        <button class="admin-action-link admin-action-danger"
+                                @onclick="() => ConfirmDelete(col.Id, col.Name)">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_deleteId.HasValue)
+{
+    <div class="admin-modal-overlay" @onclick="CancelDelete">
+        <div class="admin-modal" @onclick:stopPropagation>
+            <h2>Delete Collection</h2>
+            <p>Are you sure you want to delete <strong>@_deleteName</strong>? This cannot be undone.</p>
+            <div class="admin-modal-actions">
+                <button class="admin-btn admin-btn-danger" @onclick="DeleteConfirmed">Delete</button>
+                <button class="admin-btn" @onclick="CancelDelete">Cancel</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Collection> _collections = [];
+    private int? _deleteId;
+    private string? _deleteName;
+
+    protected override async Task OnInitializedAsync() =>
+        _collections = await CollectionSvc.GetAllAsync();
+
+    private void ConfirmDelete(int id, string name)
+    {
+        _deleteId = id;
+        _deleteName = name;
+    }
+
+    private void CancelDelete()
+    {
+        _deleteId = null;
+        _deleteName = null;
+    }
+
+    private async Task DeleteConfirmed()
+    {
+        if (_deleteId.HasValue)
+        {
+            await CollectionSvc.DeleteAsync(_deleteId.Value);
+            _collections = await CollectionSvc.GetAllAsync();
+        }
+        CancelDelete();
+    }
+}

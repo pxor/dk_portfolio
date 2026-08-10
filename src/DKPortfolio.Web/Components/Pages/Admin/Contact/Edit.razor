@@ -1,0 +1,82 @@
+@page "/admin/contact"
+@layout DKPortfolio.Web.Components.Layout.AdminLayout
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject IContentService ContentSvc
+
+<PageTitle>Edit Contact — DK Admin</PageTitle>
+
+<div class="admin-page-header">
+    <h1>Contact Info</h1>
+</div>
+
+@if (_model is not null)
+{
+    <EditForm Model="_model" OnValidSubmit="HandleSubmit" class="admin-form">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <label>Contact Note</label>
+            <InputTextArea @bind-Value="_model.ContactNote" class="form-input form-textarea" rows="3"
+                           placeholder="Short intro text shown on the contact page..." />
+        </div>
+
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label>Email</label>
+                <InputText @bind-Value="_model.Email" class="form-input" type="email" placeholder="designer@example.com" />
+            </div>
+            <div class="form-group">
+                <label>Instagram</label>
+                <InputText @bind-Value="_model.Instagram" class="form-input" placeholder="@handle (without the @)" />
+            </div>
+        </div>
+
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label>Agency Name</label>
+                <InputText @bind-Value="_model.AgencyName" class="form-input" placeholder="Optional" />
+            </div>
+            <div class="form-group">
+                <label>Agency Email</label>
+                <InputText @bind-Value="_model.AgencyEmail" class="form-input" type="email" placeholder="Optional" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Phone Number</label>
+            <InputText @bind-Value="_model.PhoneNumber" class="form-input" placeholder="Optional" />
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
+                @(_saving ? "Saving..." : "Save")
+            </button>
+            @if (_saved)
+            {
+                <span class="admin-save-success">Saved!</span>
+            }
+        </div>
+    </EditForm>
+}
+
+@code {
+    private DKPortfolio.Web.Data.Models.ContactInfo? _model;
+    private bool _saving;
+    private bool _saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _model = await ContentSvc.GetContactAsync() ?? new();
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (_model is null) return;
+        _saving = true;
+        await ContentSvc.SaveContactAsync(_model);
+        _saving = false;
+        _saved = true;
+        _ = Task.Delay(2000).ContinueWith(_ => { _saved = false; InvokeAsync(StateHasChanged); });
+    }
+}

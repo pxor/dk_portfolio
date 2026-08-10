@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject NavigationManager Nav
+
+<div class="admin-wrapper">
+    <aside class="admin-sidebar">
+        <div class="admin-logo">
+            <a href="/admin">DK Admin</a>
+        </div>
+        <nav class="admin-nav">
+            <NavLink href="/admin" Match="NavLinkMatch.All" class="admin-nav-link">
+                Dashboard
+            </NavLink>
+            <NavLink href="/admin/collections" class="admin-nav-link">
+                Collections
+            </NavLink>
+            <NavLink href="/admin/about" class="admin-nav-link">
+                About
+            </NavLink>
+            <NavLink href="/admin/contact" class="admin-nav-link">
+                Contact
+            </NavLink>
+        </nav>
+        <div class="admin-sidebar-footer">
+            <a href="/" target="_blank" class="admin-view-site">View Site</a>
+            <form method="post" action="/admin/do-logout">
+                <button type="submit" class="admin-logout-btn">Log out</button>
+            </form>
+        </div>
+    </aside>
+    <div class="admin-content">
+        @Body
+    </div>
+</div>

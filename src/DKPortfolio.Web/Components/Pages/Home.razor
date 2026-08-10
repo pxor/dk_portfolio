@@ -1,0 +1,69 @@
+@page "/"
+@inject ICollectionService CollectionSvc
+@inject IContentService ContentSvc
+
+<PageTitle>DK — Designer Portfolio</PageTitle>
+
+<section class="hero">
+    <div class="hero-content">
+        <p class="hero-subtitle">Fashion Designer</p>
+        <h1 class="hero-title">DK</h1>
+        <a href="/collections" class="hero-cta">View Collections</a>
+    </div>
+    <div class="hero-scroll-indicator">
+        <span>Scroll</span>
+    </div>
+</section>
+
+@if (_latestCollections.Count > 0)
+{
+    <section class="home-collections section">
+        <div class="section-header">
+            <h2 class="section-title">Latest Collections</h2>
+            <a href="/collections" class="section-link">View All</a>
+        </div>
+        <div class="collection-grid">
+            @foreach (var col in _latestCollections)
+            {
+                <a href="/collections/@col.Id" class="collection-card">
+                    <div class="collection-card-image">
+                        @if (!string.IsNullOrEmpty(col.CoverImageUrl))
+                        {
+                            <img src="@col.CoverImageUrl" alt="@col.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="collection-card-placeholder"></div>
+                        }
+                    </div>
+                    <div class="collection-card-info">
+                        <p class="collection-card-season">@col.Season @col.Year</p>
+                        <h3 class="collection-card-name">@col.Name</h3>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@if (_about is not null && !string.IsNullOrEmpty(_about.DesignerStatement))
+{
+    <section class="home-statement section">
+        <blockquote class="designer-statement">
+            @_about.DesignerStatement
+        </blockquote>
+        <a href="/about" class="statement-link">About the Designer</a>
+    </section>
+}
+
+@code {
+    private List<Collection> _latestCollections = [];
+    private DKPortfolio.Web.Data.Models.AboutContent? _about;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await CollectionSvc.GetPublishedAsync();
+        _latestCollections = all.Take(3).ToList();
+        _about = await ContentSvc.GetAboutAsync();
+    }
+}

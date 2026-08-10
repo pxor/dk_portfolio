@@ -1,0 +1,41 @@
+@page "/admin/login"
+@layout DKPortfolio.Web.Components.Layout.AdminLoginLayout
+
+<PageTitle>Admin Login — DK</PageTitle>
+
+<div class="login-wrapper">
+    <div class="login-box">
+        <h1 class="login-title">DK Admin</h1>
+
+        @if (HasError)
+        {
+            <div class="login-error">Invalid username or password.</div>
+        }
+
+        <form method="post" action="/admin/do-login" class="login-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" autocomplete="username" required />
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" autocomplete="current-password" required />
+            </div>
+            @if (!string.IsNullOrEmpty(ReturnUrl))
+            {
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            }
+            <button type="submit" class="login-btn">Log In</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    private bool HasError => Error == "1";
+}

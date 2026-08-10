@@ -1,0 +1,52 @@
+@page "/collections"
+@inject ICollectionService CollectionSvc
+
+<PageTitle>Collections — DK</PageTitle>
+
+<section class="page-header">
+    <h1 class="page-title">Collections</h1>
+</section>
+
+<section class="collections-list section">
+    @if (_collections.Count == 0)
+    {
+        <p class="empty-state">No collections published yet. Check back soon.</p>
+    }
+    else
+    {
+        <div class="collection-grid collection-grid--full">
+            @foreach (var col in _collections)
+            {
+                <a href="/collections/@col.Id" class="collection-card">
+                    <div class="collection-card-image">
+                        @if (!string.IsNullOrEmpty(col.CoverImageUrl))
+                        {
+                            <img src="@col.CoverImageUrl" alt="@col.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="collection-card-placeholder"></div>
+                        }
+                    </div>
+                    <div class="collection-card-info">
+                        <p class="collection-card-season">@col.Season @col.Year</p>
+                        <h2 class="collection-card-name">@col.Name</h2>
+                        @if (!string.IsNullOrEmpty(col.Description))
+                        {
+                            <p class="collection-card-desc">@col.Description</p>
+                        }
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Collection> _collections = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _collections = await CollectionSvc.GetPublishedAsync();
+    }
+}

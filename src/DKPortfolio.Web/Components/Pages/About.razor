@@ -1,0 +1,45 @@
+@page "/about"
+@inject IContentService ContentSvc
+
+<PageTitle>About — DK</PageTitle>
+
+<section class="page-header">
+    <h1 class="page-title">About</h1>
+</section>
+
+@if (_about is not null)
+{
+    <section class="about-content section">
+        <div class="about-grid">
+            @if (!string.IsNullOrEmpty(_about.PortraitImageUrl))
+            {
+                <div class="about-portrait">
+                    <img src="@_about.PortraitImageUrl" alt="Designer portrait" />
+                </div>
+            }
+            <div class="about-text">
+                @if (!string.IsNullOrEmpty(_about.DesignerStatement))
+                {
+                    <blockquote class="about-statement">
+                        @_about.DesignerStatement
+                    </blockquote>
+                }
+                <div class="about-bio">
+                    @foreach (var para in (_about.Bio ?? "").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        <p>@para</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private DKPortfolio.Web.Data.Models.AboutContent? _about;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _about = await ContentSvc.GetAboutAsync();
+    }
+}

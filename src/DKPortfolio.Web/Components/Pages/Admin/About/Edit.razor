@@ -1,0 +1,89 @@
+@page "/admin/about"
+@layout DKPortfolio.Web.Components.Layout.AdminLayout
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@inject IContentService ContentSvc
+@inject ImageUploadService ImageSvc
+
+<PageTitle>Edit About — DK Admin</PageTitle>
+
+<div class="admin-page-header">
+    <h1>About Page</h1>
+</div>
+
+@if (_model is not null)
+{
+    <EditForm Model="_model" OnValidSubmit="HandleSubmit" class="admin-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="admin-validation-summary" />
+
+        <div class="form-group">
+            <label>Designer Statement</label>
+            <InputTextArea @bind-Value="_model.DesignerStatement" class="form-input form-textarea" rows="3"
+                           placeholder="A short statement that appears on the home page and about page..." />
+        </div>
+
+        <div class="form-group">
+            <label>Bio</label>
+            <InputTextArea @bind-Value="_model.Bio" class="form-input form-textarea" rows="12"
+                           placeholder="Full biography. Separate paragraphs with a blank line." />
+        </div>
+
+        <div class="form-group">
+            <label>Portrait Photo</label>
+            <InputFile OnChange="HandlePortraitUpload" class="form-file-input" accept="image/*" />
+            @if (!string.IsNullOrEmpty(_model.PortraitImageUrl))
+            {
+                <div class="image-preview">
+                    <img src="@_model.PortraitImageUrl" alt="Portrait" />
+                    <button type="button" class="image-remove-btn" @onclick="RemovePortrait">Remove</button>
+                </div>
+            }
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
+                @(_saving ? "Saving..." : "Save")
+            </button>
+            @if (_saved)
+            {
+                <span class="admin-save-success">Saved!</span>
+            }
+        </div>
+    </EditForm>
+}
+
+@code {
+    private DKPortfolio.Web.Data.Models.AboutContent? _model;
+    private bool _saving;
+    private bool _saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _model = await ContentSvc.GetAboutAsync() ?? new();
+    }
+
+    private async Task HandlePortraitUpload(InputFileChangeEventArgs e)
+    {
+        var url = await ImageSvc.UploadAsync(e.File);
+        if (url is not null && _model is not null)
+            _model.PortraitImageUrl = url;
+    }
+
+    private void RemovePortrait()
+    {
+        if (_model is null) return;
+        ImageSvc.DeleteImage(_model.PortraitImageUrl);
+        _model.PortraitImageUrl = null;
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (_model is null) return;
+        _saving = true;
+        await ContentSvc.SaveAboutAsync(_model);
+        _saving = false;
+        _saved = true;
+        _ = Task.Delay(2000).ContinueWith(_ => { _saved = false; InvokeAsync(StateHasChanged); });
+    }
+}

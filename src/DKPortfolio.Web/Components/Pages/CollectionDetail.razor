@@ -1,0 +1,76 @@
+@page "/collections/{Id:int}"
+@inject ICollectionService CollectionSvc
+@inject NavigationManager Nav
+
+@if (_collection is null)
+{
+    <p class="loading">Loading...</p>
+}
+else
+{
+    <PageTitle>@_collection.Name — DK</PageTitle>
+
+    <section class="collection-hero">
+        @if (!string.IsNullOrEmpty(_collection.CoverImageUrl))
+        {
+            <img class="collection-hero-image" src="@_collection.CoverImageUrl" alt="@_collection.Name" />
+        }
+        <div class="collection-hero-overlay">
+            <p class="collection-hero-season">@_collection.Season @_collection.Year</p>
+            <h1 class="collection-hero-title">@_collection.Name</h1>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrEmpty(_collection.Description))
+    {
+        <section class="collection-description section">
+            <div class="collection-description-inner">
+                <p>@_collection.Description</p>
+            </div>
+        </section>
+    }
+
+    @if (_collection.Items.Count > 0)
+    {
+        <section class="collection-items section">
+            <div class="lookbook-grid">
+                @foreach (var item in _collection.Items)
+                {
+                    <figure class="lookbook-item">
+                        <img src="@item.ImageUrl" alt="@(item.Title ?? _collection.Name)" loading="lazy" />
+                        @if (!string.IsNullOrEmpty(item.Title) || !string.IsNullOrEmpty(item.Description))
+                        {
+                            <figcaption>
+                                @if (!string.IsNullOrEmpty(item.Title))
+                                {
+                                    <strong>@item.Title</strong>
+                                }
+                                @if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    <span>@item.Description</span>
+                                }
+                            </figcaption>
+                        }
+                    </figure>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="back-link section">
+        <a href="/collections">All Collections</a>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Collection? _collection;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _collection = await CollectionSvc.GetByIdAsync(Id);
+        if (_collection is null || !_collection.IsPublished)
+            Nav.NavigateTo("/collections");
+    }
+}
