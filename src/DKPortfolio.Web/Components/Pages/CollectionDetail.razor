@@ -33,27 +33,7 @@ else
     @if (_collection.Items.Count > 0)
     {
         <section class="collection-items section">
-            <div class="lookbook-grid">
-                @foreach (var item in _collection.Items)
-                {
-                    <figure class="lookbook-item">
-                        <img src="@item.ImageUrl" alt="@(item.Title ?? _collection.Name)" loading="lazy" />
-                        @if (!string.IsNullOrEmpty(item.Title) || !string.IsNullOrEmpty(item.Description))
-                        {
-                            <figcaption>
-                                @if (!string.IsNullOrEmpty(item.Title))
-                                {
-                                    <strong>@item.Title</strong>
-                                }
-                                @if (!string.IsNullOrEmpty(item.Description))
-                                {
-                                    <span>@item.Description</span>
-                                }
-                            </figcaption>
-                        }
-                    </figure>
-                }
-            </div>
+            <LookbookGallery Items="_lookbookItems" />
         </section>
     }
 
@@ -66,11 +46,18 @@ else
     [Parameter] public int Id { get; set; }
 
     private Collection? _collection;
+    private List<LookbookGallery.LookbookItemDto> _lookbookItems = [];
 
     protected override async Task OnInitializedAsync()
     {
         _collection = await CollectionSvc.GetByIdAsync(Id);
         if (_collection is null || !_collection.IsPublished)
+        {
             Nav.NavigateTo("/collections");
+            return;
+        }
+        _lookbookItems = _collection.Items
+            .Select(i => new LookbookGallery.LookbookItemDto(i.ImageUrl, i.Title, i.Description))
+            .ToList();
     }
 }

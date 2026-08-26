@@ -1,0 +1,106 @@
+@rendermode InteractiveServer
+
+<div class="lookbook-grid">
+    @for (int i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        var item = Items[i];
+        <figure class="lookbook-item lookbook-item--clickable" @onclick="() => Open(index)" title="Click to view">
+            <img src="@item.ImageUrl" alt="@(item.Title ?? "Look")" loading="lazy" />
+            @if (!string.IsNullOrEmpty(item.Title) || !string.IsNullOrEmpty(item.Description))
+            {
+                <figcaption>
+                    @if (!string.IsNullOrEmpty(item.Title)) { <strong>@item.Title</strong> }
+                    @if (!string.IsNullOrEmpty(item.Description)) { <span>@item.Description</span> }
+                </figcaption>
+            }
+        </figure>
+    }
+</div>
+
+@if (_open)
+{
+    <div class="lightbox-overlay"
+         @onclick="Close"
+         @onkeydown="OnKey"
+         tabindex="-1"
+         @ref="_overlayRef"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Image viewer">
+
+        <button class="lightbox-close" @onclick="Close" @onclick:stopPropagation aria-label="Close">&#x2715;</button>
+
+        @if (_current > 0)
+        {
+            <button class="lightbox-nav lightbox-prev" @onclick="Prev" @onclick:stopPropagation aria-label="Previous">&#8249;</button>
+        }
+
+        <div class="lightbox-stage" @onclick:stopPropagation>
+            <img class="lightbox-image"
+                 src="@Items[_current].ImageUrl"
+                 alt="@(Items[_current].Title ?? "Look")" />
+            @if (!string.IsNullOrEmpty(Items[_current].Title))
+            {
+                <p class="lightbox-caption">
+                    <span class="lightbox-caption-label">@Items[_current].Title</span>
+                    @if (!string.IsNullOrEmpty(Items[_current].Description))
+                    {
+                        <span class="lightbox-caption-desc">@Items[_current].Description</span>
+                    }
+                </p>
+            }
+        </div>
+
+        @if (_current < Items.Count - 1)
+        {
+            <button class="lightbox-nav lightbox-next" @onclick="Next" @onclick:stopPropagation aria-label="Next">&#8250;</button>
+        }
+
+        <div class="lightbox-counter">@(_current + 1) <span>/</span> @Items.Count</div>
+    </div>
+}
+
+@code {
+    // Simple DTO to avoid circular-reference serialization from EF nav properties
+    public record LookbookItemDto(string ImageUrl, string? Title, string? Description);
+
+    [Parameter, EditorRequired]
+    public List<LookbookItemDto> Items { get; set; } = [];
+
+    private bool _open;
+    private int _current;
+    private bool _needsFocus;
+    private ElementReference _overlayRef;
+
+    private void Open(int index)
+    {
+        _current = index;
+        _open = true;
+        _needsFocus = true;
+    }
+
+    private void Close() => _open = false;
+
+    private void Prev() { if (_current > 0) _current--; }
+    private void Next() { if (_current < Items.Count - 1) _current++; }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowLeft":  Prev();  break;
+            case "ArrowRight": Next();  break;
+            case "Escape":     Close(); break;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_needsFocus)
+        {
+            _needsFocus = false;
+            await _overlayRef.FocusAsync();
+        }
+    }
+}

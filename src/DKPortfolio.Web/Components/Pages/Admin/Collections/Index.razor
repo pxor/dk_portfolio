@@ -40,12 +40,14 @@ else
                             @(col.IsPublished ? "Published" : "Draft")
                         </span>
                     </td>
-                    <td class="admin-table-actions">
-                        <a href="/admin/collections/@col.Id/edit" class="admin-action-link">Edit</a>
-                        <button class="admin-action-link admin-action-danger"
-                                @onclick="() => ConfirmDelete(col.Id, col.Name)">
-                            Delete
-                        </button>
+                    <td>
+                        <div class="admin-table-actions">
+                            <a href="/admin/collections/@col.Id/edit" class="admin-action-link">Edit</a>
+                            <button class="admin-action-link admin-action-danger"
+                                    @onclick="() => ConfirmDelete(col.Id, col.Name)">
+                                Delete
+                            </button>
+                        </div>
                     </td>
                 </tr>
             }

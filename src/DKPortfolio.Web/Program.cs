@@ -64,13 +64,13 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 // ── Admin auth endpoints ──────────────────────────────────────────────────────
-app.MapPost("/admin/do-login", async (
-    HttpContext context,
-    IConfiguration config,
-    string? username,
-    string? password,
-    string? returnUrl) =>
+app.MapPost("/admin/do-login", async (HttpContext context, IConfiguration config) =>
 {
+    var form = await context.Request.ReadFormAsync();
+    var username  = form["username"].ToString();
+    var password  = form["password"].ToString();
+    var returnUrl = form["returnUrl"].ToString();
+
     var adminUser = config["Admin:Username"] ?? "admin";
     var adminPass = config["Admin:Password"] ?? "changeme-before-deploy";
 
@@ -78,7 +78,7 @@ app.MapPost("/admin/do-login", async (
     {
         var claims = new[]
         {
-            new Claim(ClaimTypes.Name, username!),
+            new Claim(ClaimTypes.Name, username),
             new Claim(ClaimTypes.Role, "Admin")
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

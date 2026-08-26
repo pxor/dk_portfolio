@@ -187,15 +187,26 @@ p { max-width: 65ch; }
     text-align: center;
     padding: var(--sp-8) var(--sp-4);
     position: relative;
-    overflow: hidden;
+
+    /* Parallax background */
+    background-image: url('https://images.unsplash.com/photo-1755881329717-e516ca2d7729?w=1800&q=85&fit=crop');
+    background-size: cover;
+    background-position: center 30%;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
 }
 
+/* Dark gradient overlay so text pops cleanly */
 .hero::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 60% 30%, rgba(196,168,130,0.12) 0%, transparent 70%);
+    background:
+        linear-gradient(to bottom,
+            rgba(0, 0, 0, 0.25) 0%,
+            rgba(0, 0, 0, 0.55) 100%);
     pointer-events: none;
+    z-index: 0;
 }
 
 .hero-content { position: relative; z-index: 1; }
@@ -205,7 +216,7 @@ p { max-width: 65ch; }
     font-weight: 500;
     letter-spacing: 0.28em;
     text-transform: uppercase;
-    color: var(--color-text-muted);
+    color: rgba(255, 255, 255, 0.65);
     margin-bottom: var(--sp-3);
 }
 
@@ -216,6 +227,8 @@ p { max-width: 65ch; }
     letter-spacing: 0.15em;
     line-height: 1;
     margin-bottom: var(--sp-8);
+    color: #fff;
+    text-shadow: 0 2px 40px rgba(0, 0, 0, 0.35);
 }
 
 .hero-cta {
@@ -224,13 +237,14 @@ p { max-width: 65ch; }
     font-weight: 500;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    border-bottom: 1px solid var(--color-text);
+    color: rgba(255, 255, 255, 0.85);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.5);
     padding-bottom: 3px;
     transition: color var(--transition), border-color var(--transition);
 }
 .hero-cta:hover {
-    color: var(--color-accent-dark);
-    border-color: var(--color-accent-dark);
+    color: #fff;
+    border-color: #fff;
 }
 
 .hero-scroll-indicator {
@@ -241,7 +255,15 @@ p { max-width: 65ch; }
     font-size: 0.65rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--color-text-muted);
+    color: rgba(255, 255, 255, 0.4);
+    z-index: 1;
+}
+
+/* iOS Safari doesn't support background-attachment: fixed — fall back gracefully */
+@supports (-webkit-touch-callout: none) {
+    .hero {
+        background-attachment: scroll;
+    }
 }
 
 /* ── Section headers ───────────────────────────────────────── */
@@ -441,6 +463,12 @@ p { max-width: 65ch; }
     height: auto;
 }
 
+.lookbook-item--clickable {
+    cursor: zoom-in;
+    transition: opacity var(--transition);
+}
+.lookbook-item--clickable:hover { opacity: 0.88; }
+
 .lookbook-item figcaption {
     padding: var(--sp-1) 0;
     font-size: 0.8rem;
@@ -568,6 +596,126 @@ p { max-width: 65ch; }
 .empty-state { color: var(--color-text-muted); font-style: italic; }
 .not-found { text-align: center; padding: var(--sp-16) var(--sp-4); }
 .not-found h1 { font-size: 6rem; color: var(--color-border); }
+
+/* ── Lightbox ───────────────────────────────────────────────── */
+.lightbox-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: rgba(10, 10, 10, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+    outline: none;
+    animation: lightbox-in 0.2s ease;
+}
+
+@keyframes lightbox-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.lightbox-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-3);
+    max-width: min(88vw, 1100px);
+    max-height: 92svh;
+    cursor: default;
+    animation: lightbox-slide 0.18s ease;
+}
+
+@keyframes lightbox-slide {
+    from { transform: scale(0.97); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+}
+
+.lightbox-image {
+    max-width: 100%;
+    max-height: 80svh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+}
+
+.lightbox-close {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.5rem;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.55);
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 0.5rem;
+    cursor: pointer;
+    transition: color 0.15s;
+    z-index: 501;
+}
+.lightbox-close:hover { color: #fff; }
+
+.lightbox-nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.45);
+    font-size: 5rem;
+    font-weight: 200;
+    line-height: 1;
+    padding: 0 1.5rem;
+    cursor: pointer;
+    transition: color 0.15s;
+    z-index: 501;
+    user-select: none;
+}
+.lightbox-nav:hover { color: rgba(255,255,255,0.9); }
+.lightbox-prev { left: 0; }
+.lightbox-next { right: 0; }
+
+@media (max-width: 640px) {
+    .lightbox-nav { font-size: 3rem; padding: 0 0.75rem; }
+}
+
+.lightbox-counter {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+}
+.lightbox-counter span { margin-inline: 0.4em; }
+
+.lightbox-caption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    margin: 0;
+    max-width: 60ch;
+    text-align: center;
+}
+.lightbox-caption-label {
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-style: italic;
+    color: rgba(255,255,255,0.75);
+}
+.lightbox-caption-desc {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.4);
+}
 
 /* ================================================================
    ADMIN PANEL
