@@ -1,0 +1,42 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Dashboard — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>Dashboard</h1>
+</div>
+
+<div class="admin-stats">
+  <div class="stat-card">
+    <span class="stat-value">{{ total }}</span>
+    <span class="stat-label">Total Collections</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ published }}</span>
+    <span class="stat-label">Published</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ drafts }}</span>
+    <span class="stat-label">Drafts</span>
+  </div>
+</div>
+
+<div class="admin-quick-links">
+  <h2>Quick Actions</h2>
+  <div class="quick-link-grid">
+    <a href="{% url 'admin_collections_create' %}" class="quick-link-card">
+      <span class="quick-link-icon">+</span> New Collection
+    </a>
+    <a href="{% url 'admin_collections_index' %}" class="quick-link-card">
+      <span class="quick-link-icon">&#9776;</span> Collections
+    </a>
+    <a href="{% url 'admin_about_edit' %}" class="quick-link-card">
+      <span class="quick-link-icon">&#9998;</span> Edit About
+    </a>
+    <a href="{% url 'admin_contact_edit' %}" class="quick-link-card">
+      <span class="quick-link-icon">&#9993;</span> Edit Contact
+    </a>
+  </div>
+</div>
+{% endblock %}

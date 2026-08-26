@@ -1,0 +1,100 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Edit {{ collection.name }} — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>Edit — {{ collection.name }}</h1>
+  <a href="{% url 'admin_collections_index' %}" class="admin-btn">Back</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="admin-form">
+  {% csrf_token %}
+
+  {% if form.errors %}
+  <div class="admin-validation-summary">
+    {% for field in form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>Collection Name</label>
+      {{ form.name }}
+    </div>
+  </div>
+
+  <div class="form-row form-row-2">
+    <div class="form-group">
+      <label>Year</label>
+      {{ form.year }}
+    </div>
+    <div class="form-group">
+      <label>Season</label>
+      {{ form.season }}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Description</label>
+    {{ form.description }}
+  </div>
+
+  <div class="form-group">
+    <label>Cover Image</label>
+    {% if collection.cover_src %}
+    <div class="image-preview">
+      <img src="{{ collection.cover_src }}" alt="Cover" />
+    </div>
+    {% endif %}
+    {{ form.cover_image }}
+  </div>
+
+  <div class="form-group form-checkbox-group">
+    {{ form.is_published }}
+    <label for="{{ form.is_published.id_for_label }}">Published</label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="admin-btn admin-btn-primary">Save Changes</button>
+  </div>
+</form>
+
+<!-- Lookbook images -->
+<div class="admin-section-divider">
+  <h2>Lookbook Images</h2>
+  <p class="admin-section-hint">Add photos for the collection detail page.</p>
+</div>
+
+{% if collection.items.all %}
+<div class="admin-items-list">
+  {% for item in collection.items.all %}
+  <div class="admin-item-row">
+    {% if item.image_src %}
+    <img src="{{ item.image_src }}" alt="Item" class="admin-item-thumb" />
+    {% endif %}
+    <div class="admin-item-meta">
+      <span style="font-size:0.85rem;color:#555;">{{ item.title|default:"(no title)" }}</span>
+      {% if item.description %}<span style="font-size:0.8rem;color:#999;">{{ item.description }}</span>{% endif %}
+      <form method="post" action="{% url 'admin_item_delete' collection.pk item.pk %}" style="margin-top:0.25rem;" onsubmit="return confirm('Remove this image?')">
+        {% csrf_token %}
+        <button type="submit" class="admin-action-link admin-action-danger">Remove</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="admin-add-item">
+  <h3>Add Image</h3>
+  <form method="post" action="{% url 'admin_item_add' collection.pk %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" name="image" class="form-file-input" accept="image/*" required />
+    <input type="text" name="title" class="form-input" placeholder="Title (optional)" style="margin-top:0.5rem;" />
+    <input type="text" name="description" class="form-input" placeholder="Caption (optional)" style="margin-top:0.5rem;" />
+    <button type="submit" class="admin-btn admin-btn-primary" style="margin-top:0.75rem;">Upload</button>
+  </form>
+</div>
+{% endblock %}

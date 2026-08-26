@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ collection.name }} {{ collection.season }}{{ collection.year }} — DK Atelier{% endblock %}
+
+{% block content %}
+{% if collection.cover_src %}
+<div class="collection-hero">
+  <img class="collection-hero-image" src="{{ collection.cover_src }}" alt="{{ collection.name }}" />
+  <div class="collection-hero-overlay">
+    <p class="collection-hero-season">{{ collection.season }}{{ collection.year }}</p>
+    <h1 class="collection-hero-title">{{ collection.name }}</h1>
+  </div>
+</div>
+{% else %}
+<div class="page-header">
+  <p class="collection-card-season">{{ collection.season }}{{ collection.year }}</p>
+  <h1 class="page-title">{{ collection.name }}</h1>
+</div>
+{% endif %}
+
+{% if collection.description %}
+<section class="section collection-description">
+  <div class="collection-description-inner">
+    <p>{{ collection.description }}</p>
+  </div>
+</section>
+{% endif %}
+
+{% if collection.items.all %}
+<section class="section">
+  <div class="lookbook-grid" id="lookbookGrid">
+    {% for item in collection.items.all %}
+    <figure class="lookbook-item lookbook-item--clickable" data-index="{{ forloop.counter0 }}" onclick="openLightbox({{ forloop.counter0 }})">
+      <img src="{{ item.image_src }}" alt="{{ item.title|default:'Lookbook image' }}" loading="lazy" />
+      {% if item.title or item.description %}
+      <figcaption>
+        {% if item.title %}<strong>{{ item.title }}</strong>{% endif %}
+        {% if item.description %}<span>{{ item.description }}</span>{% endif %}
+      </figcaption>
+      {% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="section back-link">
+  <a href="{% url 'collections' %}">&larr; All Collections</a>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightbox" style="display:none;" tabindex="-1" onclick="closeLightboxOnOverlay(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+  <button class="lightbox-nav lightbox-prev" onclick="lightboxNav(-1)">&#8249;</button>
+  <button class="lightbox-nav lightbox-next" onclick="lightboxNav(1)">&#8250;</button>
+  <div class="lightbox-stage" onclick="event.stopPropagation()">
+    <img class="lightbox-image" id="lightboxImg" src="" alt="" />
+    <figcaption class="lightbox-caption" id="lightboxCaption"></figcaption>
+  </div>
+  <p class="lightbox-counter"><span id="lightboxCurrent"></span> / <span id="lightboxTotal"></span></p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const items = [
+    {% for item in collection.items.all %}
+    { src: "{{ item.image_src }}", title: "{{ item.title|escapejs }}", desc: "{{ item.description|escapejs }}" }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+  let current = 0;
+
+  function openLightbox(index) {
+    current = index;
+    const lb = document.getElementById('lightbox');
+    lb.style.display = 'flex';
+    lb.focus();
+    showItem();
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').style.display = 'none';
+  }
+
+  function closeLightboxOnOverlay(e) {
+    if (e.target === document.getElementById('lightbox')) closeLightbox();
+  }
+
+  function lightboxNav(dir) {
+    current = (current + dir + items.length) % items.length;
+    showItem();
+  }
+
+  function showItem() {
+    const item = items[current];
+    document.getElementById('lightboxImg').src = item.src;
+    document.getElementById('lightboxImg').alt = item.title;
+    document.getElementById('lightboxCurrent').textContent = current + 1;
+    document.getElementById('lightboxTotal').textContent = items.length;
+    const cap = document.getElementById('lightboxCaption');
+    cap.innerHTML = '';
+    if (item.title) {
+      const s = document.createElement('span');
+      s.className = 'lightbox-caption-label';
+      s.textContent = item.title;
+      cap.appendChild(s);
+    }
+    if (item.desc) {
+      const s = document.createElement('span');
+      s.className = 'lightbox-caption-desc';
+      s.textContent = item.desc;
+      cap.appendChild(s);
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('lightbox').style.display === 'none') return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowRight') lightboxNav(1);
+    if (e.key === 'ArrowLeft') lightboxNav(-1);
+  });
+</script>
+{% endblock %}

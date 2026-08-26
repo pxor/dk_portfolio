@@ -1,0 +1,41 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Edit About — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>About</h1>
+</div>
+
+{% if saved %}
+<p class="admin-save-success">Changes saved.</p>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="admin-form">
+  {% csrf_token %}
+
+  <div class="form-group">
+    <label>Designer Statement</label>
+    {{ form.designer_statement }}
+  </div>
+
+  <div class="form-group">
+    <label>Bio</label>
+    {{ form.bio }}
+  </div>
+
+  <div class="form-group">
+    <label>Portrait Image</label>
+    {% if form.instance.portrait_src %}
+    <div class="image-preview">
+      <img src="{{ form.instance.portrait_src }}" alt="Portrait" />
+    </div>
+    {% endif %}
+    {{ form.portrait_image }}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="admin-btn admin-btn-primary">Save Changes</button>
+  </div>
+</form>
+{% endblock %}

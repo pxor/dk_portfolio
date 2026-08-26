@@ -1,0 +1,52 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Edit Contact — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>Contact</h1>
+</div>
+
+{% if saved %}
+<p class="admin-save-success">Changes saved.</p>
+{% endif %}
+
+<form method="post" class="admin-form">
+  {% csrf_token %}
+
+  <div class="form-group">
+    <label>Email</label>
+    {{ form.email }}
+  </div>
+
+  <div class="form-group">
+    <label>Instagram Handle</label>
+    {{ form.instagram }}
+  </div>
+
+  <div class="form-row form-row-2">
+    <div class="form-group">
+      <label>Agency Name</label>
+      {{ form.agency_name }}
+    </div>
+    <div class="form-group">
+      <label>Agency Email</label>
+      {{ form.agency_email }}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Phone Number</label>
+    {{ form.phone_number }}
+  </div>
+
+  <div class="form-group">
+    <label>Contact Note</label>
+    {{ form.contact_note }}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="admin-btn admin-btn-primary">Save Changes</button>
+  </div>
+</form>
+{% endblock %}

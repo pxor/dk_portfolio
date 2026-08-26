@@ -1,0 +1,58 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}New Collection — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>New Collection</h1>
+  <a href="{% url 'admin_collections_index' %}" class="admin-btn">Back</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="admin-form">
+  {% csrf_token %}
+
+  {% if form.errors %}
+  <div class="admin-validation-summary">
+    {% for field in form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>Collection Name</label>
+      {{ form.name }}
+    </div>
+  </div>
+
+  <div class="form-row form-row-2">
+    <div class="form-group">
+      <label>Year</label>
+      {{ form.year }}
+    </div>
+    <div class="form-group">
+      <label>Season</label>
+      {{ form.season }}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Description</label>
+    {{ form.description }}
+  </div>
+
+  <div class="form-group">
+    <label>Cover Image</label>
+    {{ form.cover_image }}
+  </div>
+
+  <div class="form-group form-checkbox-group">
+    {{ form.is_published }}
+    <label for="{{ form.is_published.id_for_label }}">Publish immediately</label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="admin-btn admin-btn-primary">Create Collection</button>
+  </div>
+</form>
+{% endblock %}

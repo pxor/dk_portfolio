@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}DK Atelier — Collections{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <p class="hero-subtitle">Atelier</p>
+    <h1 class="hero-title">DK</h1>
+    <a href="{% url 'collections' %}" class="hero-cta">View Collections</a>
+  </div>
+  <p class="hero-scroll-indicator">Scroll</p>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <span class="section-title">Latest Collections</span>
+    <a href="{% url 'collections' %}" class="section-link">View All</a>
+  </div>
+
+  {% if collections %}
+  <div class="collection-grid">
+    {% for c in collections %}
+    <a href="{% url 'collection_detail' c.pk %}" class="collection-card">
+      <div class="collection-card-image">
+        {% if c.cover_src %}
+        <img src="{{ c.cover_src }}" alt="{{ c.name }}" loading="lazy" />
+        {% else %}
+        <div class="collection-card-placeholder"></div>
+        {% endif %}
+      </div>
+      <p class="collection-card-season">{{ c.season }}{{ c.year }}</p>
+      <h3 class="collection-card-name">{{ c.name }}</h3>
+      {% if c.description %}
+      <p class="collection-card-desc">{{ c.description }}</p>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-state">No collections published yet.</p>
+  {% endif %}
+</section>
+
+{% if about and about.designer_statement %}
+<section class="home-statement">
+  <p class="designer-statement">&ldquo;{{ about.designer_statement }}&rdquo;</p>
+  <a href="{% url 'about' %}" class="statement-link">About the designer</a>
+</section>
+{% endif %}
+{% endblock %}

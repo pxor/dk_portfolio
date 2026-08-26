@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact — DK Atelier{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Contact</h1>
+</div>
+
+<section class="section">
+  {% if contact %}
+  {% if contact.contact_note %}
+  <p class="contact-note">{{ contact.contact_note }}</p>
+  {% endif %}
+
+  <div class="contact-details">
+    {% if contact.email %}
+    <div class="contact-item">
+      <span class="contact-label">Email</span>
+      <a href="mailto:{{ contact.email }}" class="contact-value">{{ contact.email }}</a>
+    </div>
+    {% endif %}
+
+    {% if contact.instagram %}
+    <div class="contact-item">
+      <span class="contact-label">Instagram</span>
+      <a href="https://instagram.com/{{ contact.instagram }}" class="contact-value" target="_blank" rel="noopener">@{{ contact.instagram }}</a>
+    </div>
+    {% endif %}
+
+    {% if contact.agency_name %}
+    <div class="contact-item">
+      <span class="contact-label">Representation</span>
+      <span class="contact-value">{{ contact.agency_name }}</span>
+    </div>
+    {% endif %}
+
+    {% if contact.agency_email %}
+    <div class="contact-item">
+      <span class="contact-label">Press</span>
+      <a href="mailto:{{ contact.agency_email }}" class="contact-value">{{ contact.agency_email }}</a>
+    </div>
+    {% endif %}
+
+    {% if contact.phone_number %}
+    <div class="contact-item">
+      <span class="contact-label">Phone</span>
+      <a href="tel:{{ contact.phone_number }}" class="contact-value">{{ contact.phone_number }}</a>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="empty-state">Contact information coming soon.</p>
+  {% endif %}
+</section>
+{% endblock %}

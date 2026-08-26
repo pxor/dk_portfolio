@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin — DK Atelier{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+</head>
+<body>
+<div class="admin-wrapper">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">
+      <a href="{% url 'admin_dashboard' %}">DK Admin</a>
+    </div>
+    <nav class="admin-nav">
+      <a href="{% url 'admin_dashboard' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'admin_collections_index' %}" class="admin-nav-link {% if 'collections' in request.resolver_match.url_name %}active{% endif %}">Collections</a>
+      <a href="{% url 'admin_about_edit' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_about_edit' %}active{% endif %}">About</a>
+      <a href="{% url 'admin_contact_edit' %}" class="admin-nav-link {% if request.resolver_match.url_name == 'admin_contact_edit' %}active{% endif %}">Contact</a>
+    </nav>
+    <div class="admin-sidebar-footer">
+      <a href="{% url 'home' %}" class="admin-view-site">View Site &rarr;</a>
+      <form method="post" action="{% url 'admin_logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="admin-logout-btn">Log Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="admin-content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Collections — DK Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+  <h1>Collections</h1>
+  <a href="{% url 'admin_collections_create' %}" class="admin-btn admin-btn-primary">+ New Collection</a>
+</div>
+
+{% if collections %}
+<table class="admin-table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Season</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in collections %}
+    <tr>
+      <td class="admin-table-name">{{ c.name }}</td>
+      <td>{{ c.season }}{{ c.year }}</td>
+      <td>
+        {% if c.is_published %}
+        <span class="status-badge status-published">Published</span>
+        {% else %}
+        <span class="status-badge status-draft">Draft</span>
+        {% endif %}
+      </td>
+      <td>
+        <div class="admin-table-actions">
+          <a href="{% url 'admin_collections_edit' c.pk %}" class="admin-action-link">Edit</a>
+          <form method="post" action="{% url 'admin_collections_delete' c.pk %}" style="display:inline;" onsubmit="return confirm('Delete {{ c.name }}?')">
+            {% csrf_token %}
+            <button type="submit" class="admin-action-link admin-action-danger">Delete</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="admin-empty">No collections yet. <a href="{% url 'admin_collections_create' %}">Create one.</a></p>
+{% endif %}
+{% endblock %}

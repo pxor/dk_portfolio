@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}About — DK Atelier{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">About</h1>
+</div>
+
+<section class="section">
+  {% if about %}
+  <div class="about-grid">
+    {% if about.portrait_src %}
+    <div class="about-portrait">
+      <img src="{{ about.portrait_src }}" alt="DK portrait" />
+    </div>
+    {% endif %}
+    <div class="about-bio">
+      {% if about.designer_statement %}
+      <p class="about-statement">&ldquo;{{ about.designer_statement }}&rdquo;</p>
+      {% endif %}
+      {% for paragraph in about.bio.splitlines %}
+      {% if paragraph %}<p>{{ paragraph }}</p>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="empty-state">About content coming soon.</p>
+  {% endif %}
+</section>
+{% endblock %}
