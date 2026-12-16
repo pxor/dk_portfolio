@@ -4,7 +4,8 @@
 <PageTitle>About — DK</PageTitle>
 
 <section class="page-header">
-    <h1 class="page-title">About</h1>
+    <p class="page-eyebrow" data-reveal>The designer</p>
+    <h1 class="page-title" data-reveal style="--i:1">About</h1>
 </section>
 
 @if (_about is not null)
@@ -13,21 +14,22 @@
         <div class="about-grid">
             @if (!string.IsNullOrEmpty(_about.PortraitImageUrl))
             {
-                <div class="about-portrait">
-                    <img src="@_about.PortraitImageUrl" alt="Designer portrait" />
+                <div class="about-portrait" data-reveal="mask">
+                    <img src="@_about.PortraitImageUrl" alt="Designer portrait" decoding="async" />
                 </div>
             }
             <div class="about-text">
                 @if (!string.IsNullOrEmpty(_about.DesignerStatement))
                 {
-                    <blockquote class="about-statement">
+                    <blockquote class="about-statement" data-reveal>
                         @_about.DesignerStatement
                     </blockquote>
                 }
                 <div class="about-bio">
-                    @foreach (var para in (_about.Bio ?? "").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+                    @{ var i = 0; }
+                    @foreach (var para in (_about.Bio ?? "").Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
                     {
-                        <p>@para</p>
+                        <p data-reveal style="--i:@(Math.Min(i++, 4))">@para</p>
                     }
                 </div>
             </div>

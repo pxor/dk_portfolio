@@ -9,10 +9,10 @@ public class Collection
     [Required, MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 
-    [Required]
+    [Range(1900, 2200)]
     public int Year { get; set; } = DateTime.UtcNow.Year;
 
-    [Required, MaxLength(10)]
+    [Required, RegularExpression("^(SS|AW|RS|PF)$", ErrorMessage = "Pick a valid season.")]
     public string Season { get; set; } = "SS"; // SS or AW
 
     [MaxLength(2000)]

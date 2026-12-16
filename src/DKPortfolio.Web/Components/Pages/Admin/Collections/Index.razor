@@ -1,78 +1,94 @@
 @page "/admin/collections"
 @layout DKPortfolio.Web.Components.Layout.AdminLayout
-@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject ICollectionService CollectionSvc
-@inject NavigationManager Nav
+@inject ImageUploadService ImageSvc
+@inject ToastService Toasts
 
 <PageTitle>Collections — DK Admin</PageTitle>
 
 <div class="admin-page-header">
-    <h1>Collections</h1>
+    <div>
+        <p class="admin-eyebrow">Manage</p>
+        <h1>Collections</h1>
+    </div>
     <a href="/admin/collections/create" class="admin-btn admin-btn-primary">+ New Collection</a>
 </div>
 
-@if (_collections.Count == 0)
+@if (_collections is null)
+{
+    <div class="admin-table-skeleton">
+        @for (var i = 0; i < 4; i++) { <div class="skeleton skeleton-row"></div> }
+    </div>
+}
+else if (_collections.Count == 0)
 {
     <p class="admin-empty">No collections yet. <a href="/admin/collections/create">Create the first one.</a></p>
 }
 else
 {
-    <table class="admin-table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Season / Year</th>
-                <th>Items</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var col in _collections)
-            {
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
                 <tr>
-                    <td class="admin-table-name">@col.Name</td>
-                    <td>@col.Season @col.Year</td>
-                    <td>—</td>
-                    <td>
-                        <span class="status-badge @(col.IsPublished ? "status-published" : "status-draft")">
-                            @(col.IsPublished ? "Published" : "Draft")
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-table-actions">
-                            <a href="/admin/collections/@col.Id/edit" class="admin-action-link">Edit</a>
-                            <button class="admin-action-link admin-action-danger"
-                                    @onclick="() => ConfirmDelete(col.Id, col.Name)">
-                                Delete
-                            </button>
-                        </div>
-                    </td>
+                    <th>Name</th>
+                    <th>Season / Year</th>
+                    <th>Images</th>
+                    <th>Status</th>
+                    <th><span class="sr-only">Actions</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var col in _collections)
+                {
+                    <tr @key="col.Id" style="--i:@(_collections.IndexOf(col))">
+                        <td class="admin-table-name">
+                            <a href="/admin/collections/@col.Id/edit">@col.Name</a>
+                        </td>
+                        <td>@col.Season @col.Year</td>
+                        <td>@col.Items.Count</td>
+                        <td>
+                            <span class="status-badge @(col.IsPublished ? "status-published" : "status-draft")">
+                                @(col.IsPublished ? "Published" : "Draft")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="admin-table-actions">
+                                <a href="/admin/collections/@col.Id/edit" class="admin-action-link">Edit</a>
+                                <button type="button" class="admin-action-link admin-action-danger"
+                                        @onclick="() => ConfirmDelete(col.Id, col.Name)">
+                                    Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @if (_deleteId.HasValue)
 {
     <div class="admin-modal-overlay" @onclick="CancelDelete">
-        <div class="admin-modal" @onclick:stopPropagation>
-            <h2>Delete Collection</h2>
-            <p>Are you sure you want to delete <strong>@_deleteName</strong>? This cannot be undone.</p>
+        <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="del-title" @onclick:stopPropagation>
+            <h2 id="del-title">Delete collection</h2>
+            <p>Are you sure you want to delete <strong>@_deleteName</strong>? Its images will be removed too. This cannot be undone.</p>
             <div class="admin-modal-actions">
-                <button class="admin-btn admin-btn-danger" @onclick="DeleteConfirmed">Delete</button>
-                <button class="admin-btn" @onclick="CancelDelete">Cancel</button>
+                <button type="button" class="admin-btn admin-btn-danger" disabled="@_deleting" @onclick="DeleteConfirmed">
+                    @(_deleting ? "Deleting…" : "Delete")
+                </button>
+                <button type="button" class="admin-btn" @onclick="CancelDelete">Cancel</button>
             </div>
         </div>
     </div>
 }
 
 @code {
-    private List<Collection> _collections = [];
+    private List<Collection>? _collections;
     private int? _deleteId;
     private string? _deleteName;
+    private bool _deleting;
 
     protected override async Task OnInitializedAsync() =>
         _collections = await CollectionSvc.GetAllAsync();
@@ -91,11 +107,28 @@ else
 
     private async Task DeleteConfirmed()
     {
-        if (_deleteId.HasValue)
+        if (_deleteId is not { } id) return;
+        _deleting = true;
+        try
         {
-            await CollectionSvc.DeleteAsync(_deleteId.Value);
+            var existing = await CollectionSvc.GetByIdAsync(id);
+            await CollectionSvc.DeleteAsync(id);
+            if (existing is not null)
+            {
+                ImageSvc.DeleteImage(existing.CoverImageUrl);
+                foreach (var item in existing.Items) ImageSvc.DeleteImage(item.ImageUrl);
+            }
             _collections = await CollectionSvc.GetAllAsync();
+            Toasts.Success("Collection deleted");
         }
-        CancelDelete();
+        catch (Exception)
+        {
+            Toasts.Error("Couldn't delete that collection. Please try again.");
+        }
+        finally
+        {
+            _deleting = false;
+            CancelDelete();
+        }
     }
 }

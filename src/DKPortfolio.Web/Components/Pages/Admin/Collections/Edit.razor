@@ -1,21 +1,29 @@
 @page "/admin/collections/{Id:int}/edit"
 @layout DKPortfolio.Web.Components.Layout.AdminLayout
-@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject ICollectionService CollectionSvc
 @inject ImageUploadService ImageSvc
 @inject NavigationManager Nav
+@inject ToastService Toasts
 
 <PageTitle>Edit Collection — DK Admin</PageTitle>
 
 @if (_model is null)
 {
-    <p>Loading...</p>
+    <div class="admin-page-header"><div><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-title"></span></div></div>
+    <div class="admin-form">
+        <span class="skeleton skeleton-input"></span>
+        <span class="skeleton skeleton-input"></span>
+        <span class="skeleton skeleton-input skeleton-tall"></span>
+    </div>
 }
 else
 {
     <div class="admin-page-header">
-        <h1>Edit — @_model.Name</h1>
+        <div>
+            <p class="admin-eyebrow">Edit collection</p>
+            <h1>@_model.Name</h1>
+        </div>
         <a href="/admin/collections" class="admin-btn">Back</a>
     </div>
 
@@ -23,22 +31,20 @@ else
         <DataAnnotationsValidator />
         <ValidationSummary class="admin-validation-summary" />
 
-        <div class="form-row">
-            <div class="form-group">
-                <label>Collection Name</label>
-                <InputText @bind-Value="_model.Name" class="form-input" />
-                <ValidationMessage For="() => _model.Name" />
-            </div>
+        <div class="form-group">
+            <label for="c-name">Collection name</label>
+            <InputText id="c-name" @bind-Value="_model.Name" class="form-input" />
+            <ValidationMessage For="() => _model.Name" />
         </div>
 
         <div class="form-row form-row-2">
             <div class="form-group">
-                <label>Year</label>
-                <InputNumber @bind-Value="_model.Year" class="form-input" />
+                <label for="c-year">Year</label>
+                <InputNumber id="c-year" @bind-Value="_model.Year" class="form-input" />
             </div>
             <div class="form-group">
-                <label>Season</label>
-                <InputSelect @bind-Value="_model.Season" class="form-input form-select">
+                <label for="c-season">Season</label>
+                <InputSelect id="c-season" @bind-Value="_model.Season" class="form-input form-select">
                     <option value="SS">Spring / Summer (SS)</option>
                     <option value="AW">Autumn / Winter (AW)</option>
                     <option value="RS">Resort (RS)</option>
@@ -48,13 +54,14 @@ else
         </div>
 
         <div class="form-group">
-            <label>Description</label>
-            <InputTextArea @bind-Value="_model.Description" class="form-input form-textarea" rows="5" />
+            <label for="c-desc">Description</label>
+            <InputTextArea id="c-desc" @bind-Value="_model.Description" class="form-input form-textarea" rows="5" />
         </div>
 
         <div class="form-group">
-            <label>Cover Image</label>
-            <InputFile OnChange="HandleCoverImage" class="form-file-input" accept="image/*" />
+            <label>Cover image</label>
+            <InputFile OnChange="HandleCoverImage" class="form-file-input" accept="image/jpeg,image/png,image/webp,image/avif" />
+            @if (_uploadingCover) { <p class="admin-saving-indicator">Uploading…</p> }
             @if (!string.IsNullOrEmpty(_model.CoverImageUrl))
             {
                 <div class="image-preview">
@@ -70,31 +77,28 @@ else
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
-                @(_saving ? "Saving..." : "Save Changes")
+            <button type="submit" class="admin-btn admin-btn-primary" disabled="@(_saving || _uploadingCover)">
+                @(_saving ? "Saving…" : "Save changes")
             </button>
         </div>
     </EditForm>
 
     <div class="admin-section-divider">
-        <h2>Lookbook Images</h2>
-        <p class="admin-section-hint">Add photos for the collection detail page.</p>
+        <h2>Lookbook images</h2>
+        <p class="admin-section-hint">Photos shown on the collection page, in this order.</p>
     </div>
 
     <div class="admin-items-list">
         @foreach (var item in _items)
         {
-            <div class="admin-item-row">
-                @if (!string.IsNullOrEmpty(item.ImageUrl))
-                {
-                    <img src="@item.ImageUrl" alt="Item" class="admin-item-thumb" />
-                }
+            <div class="admin-item-row" @key="item.Id">
+                <img src="@item.ImageUrl" alt="" class="admin-item-thumb" />
                 <div class="admin-item-meta">
-                    <input type="text" class="form-input" value="@item.Title"
-                           @onchange="e => item.Title = e.Value?.ToString()" placeholder="Title (optional)" />
-                    <input type="text" class="form-input" value="@item.Description"
-                           @onchange="e => item.Description = e.Value?.ToString()" placeholder="Caption (optional)" />
-                    <button class="admin-action-link admin-action-danger"
+                    <input type="text" class="form-input" value="@item.Title" maxlength="200"
+                           @onchange="e => item.Title = e.Value?.ToString()" placeholder="Title (optional)" aria-label="Image title" />
+                    <input type="text" class="form-input" value="@item.Description" maxlength="500"
+                           @onchange="e => item.Description = e.Value?.ToString()" placeholder="Caption (optional)" aria-label="Image caption" />
+                    <button type="button" class="admin-action-link admin-action-danger"
                             @onclick="() => DeleteItem(item)">Remove</button>
                 </div>
             </div>
@@ -102,11 +106,11 @@ else
     </div>
 
     <div class="admin-add-item">
-        <h3>Add Image</h3>
-        <InputFile OnChange="HandleAddItem" class="form-file-input" accept="image/*" />
+        <h3>Add image</h3>
+        <InputFile OnChange="HandleAddItem" class="form-file-input" accept="image/jpeg,image/png,image/webp,image/avif" />
         @if (_addingItem)
         {
-            <p class="admin-saving-indicator">Uploading...</p>
+            <p class="admin-saving-indicator">Uploading…</p>
         }
     </div>
 }
@@ -118,21 +122,37 @@ else
     private List<CollectionItem> _items = [];
     private bool _saving;
     private bool _addingItem;
+    private bool _uploadingCover;
 
-    protected override async Task OnInitializedAsync()
+    private int _loadedId = -1;
+
+    protected override async Task OnParametersSetAsync()
     {
+        if (_loadedId == Id) return; // don't clobber in-progress edits on re-render
+        _loadedId = Id;
+        _model = null;
         _model = await CollectionSvc.GetByIdAsync(Id);
-        if (_model is not null)
-            _items = [.._model.Items];
-        else
+        if (_model is null)
+        {
             Nav.NavigateTo("/admin/collections");
+            return;
+        }
+        _items = [.. _model.Items];
     }
 
     private async Task HandleCoverImage(InputFileChangeEventArgs e)
     {
-        var url = await ImageSvc.UploadAsync(e.File);
-        if (url is not null && _model is not null)
+        if (_model is null) return;
+        _uploadingCover = true;
+        try
+        {
+            var url = await ImageSvc.UploadAsync(e.File);
+            ImageSvc.DeleteImage(_model.CoverImageUrl);
             _model.CoverImageUrl = url;
+        }
+        catch (ImageUploadException ex) { Toasts.Error(ex.Message); }
+        catch (IOException) { Toasts.Error("That upload didn't complete. Please try again."); }
+        finally { _uploadingCover = false; }
     }
 
     private void RemoveCover()
@@ -146,33 +166,39 @@ else
     {
         if (_model is null) return;
         _saving = true;
-
-        // Save item metadata changes
-        foreach (var item in _items)
-            await CollectionSvc.UpdateItemAsync(item);
-
-        await CollectionSvc.UpdateAsync(_model);
-        _saving = false;
-        Nav.NavigateTo("/admin/collections");
+        try
+        {
+            foreach (var item in _items)
+                await CollectionSvc.UpdateItemAsync(item);
+            await CollectionSvc.UpdateAsync(_model);
+            Toasts.Success("Changes saved");
+        }
+        catch (Exception)
+        {
+            Toasts.Error("Couldn't save your changes. Please try again.");
+        }
+        finally { _saving = false; }
     }
 
     private async Task HandleAddItem(InputFileChangeEventArgs e)
     {
         _addingItem = true;
-        var url = await ImageSvc.UploadAsync(e.File);
-        if (url is not null)
+        try
         {
+            var url = await ImageSvc.UploadAsync(e.File);
             var item = new CollectionItem { CollectionId = Id, ImageUrl = url };
             await CollectionSvc.AddItemAsync(item);
             _items.Add(item);
         }
-        _addingItem = false;
+        catch (ImageUploadException ex) { Toasts.Error(ex.Message); }
+        catch (IOException) { Toasts.Error("That upload didn't complete. Please try again."); }
+        finally { _addingItem = false; }
     }
 
     private async Task DeleteItem(CollectionItem item)
     {
-        ImageSvc.DeleteImage(item.ImageUrl);
         await CollectionSvc.DeleteItemAsync(item.Id);
+        ImageSvc.DeleteImage(item.ImageUrl);
         _items.Remove(item);
     }
 }

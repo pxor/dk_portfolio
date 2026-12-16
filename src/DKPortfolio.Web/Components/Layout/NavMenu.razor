@@ -1,29 +1,22 @@
-<header class="site-header">
-    <nav class="nav-inner">
-        <a href="/" class="nav-logo">DK</a>
+@* Static SSR: the burger and the hide-on-scroll behaviour are handled by wwwroot/js/site.js *@
+<header class="site-header" id="site-header">
+    <nav class="nav-inner" aria-label="Primary">
+        <a href="/" class="nav-logo" aria-label="DK — home">DK</a>
         <ul class="nav-links">
             <li><NavLink href="/" Match="NavLinkMatch.All">Home</NavLink></li>
             <li><NavLink href="/collections">Collections</NavLink></li>
             <li><NavLink href="/about">About</NavLink></li>
             <li><NavLink href="/contact">Contact</NavLink></li>
         </ul>
-        <button class="nav-burger" aria-label="Menu" @onclick="ToggleMenu">
-            <span></span><span></span><span></span>
+        <button class="nav-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-mobile-menu" data-nav-toggle>
+            <span></span><span></span>
         </button>
     </nav>
-    @if (_menuOpen)
-    {
-        <div class="nav-mobile-menu">
-            <NavLink href="/" Match="NavLinkMatch.All" @onclick="CloseMenu">Home</NavLink>
-            <NavLink href="/collections" @onclick="CloseMenu">Collections</NavLink>
-            <NavLink href="/about" @onclick="CloseMenu">About</NavLink>
-            <NavLink href="/contact" @onclick="CloseMenu">Contact</NavLink>
-        </div>
-    }
+    <div class="nav-mobile-menu" id="nav-mobile-menu">
+        <NavLink href="/" Match="NavLinkMatch.All" style="--i:0">Home</NavLink>
+        <NavLink href="/collections" style="--i:1">Collections</NavLink>
+        <NavLink href="/about" style="--i:2">About</NavLink>
+        <NavLink href="/contact" style="--i:3">Contact</NavLink>
+    </div>
+    <div class="scroll-progress" aria-hidden="true"></div>
 </header>
-
-@code {
-    private bool _menuOpen;
-    private void ToggleMenu() => _menuOpen = !_menuOpen;
-    private void CloseMenu() => _menuOpen = false;
-}

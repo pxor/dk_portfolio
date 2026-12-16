@@ -4,29 +4,45 @@ using DKPortfolio.Web.Data.Models;
 
 namespace DKPortfolio.Web.Services;
 
-public class CollectionService(ApplicationDbContext db) : ICollectionService
+/// <summary>
+/// Uses a short-lived DbContext per operation. Admin pages live in one long-running
+/// Blazor circuit, and a shared tracked context would serve stale or half-edited entities.
+/// </summary>
+public class CollectionService(IDbContextFactory<ApplicationDbContext> factory) : ICollectionService
 {
-    public Task<List<Collection>> GetPublishedAsync() =>
-        db.Collections
+    public async Task<List<Collection>> GetPublishedAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Collections.AsNoTracking()
             .Where(c => c.IsPublished)
             .OrderByDescending(c => c.Year)
             .ThenBy(c => c.Season)
-            .Include(c => c.Items.OrderBy(i => i.Order))
             .ToListAsync();
+    }
 
-    public Task<List<Collection>> GetAllAsync() =>
-        db.Collections
+    public async Task<List<Collection>> GetAllAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Collections.AsNoTracking()
+            .Include(c => c.Items)
             .OrderByDescending(c => c.Year)
             .ThenBy(c => c.Season)
             .ToListAsync();
+    }
 
-    public Task<Collection?> GetByIdAsync(int id) =>
-        db.Collections
+    public async Task<Collection?> GetByIdAsync(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Collections.AsNoTracking()
             .Include(c => c.Items.OrderBy(i => i.Order))
             .FirstOrDefaultAsync(c => c.Id == id);
+    }
 
     public async Task<Collection> CreateAsync(Collection collection)
     {
+        await using var db = await factory.CreateDbContextAsync();
+        collection.Id = 0;
+        collection.CreatedAt = DateTime.UtcNow;
         db.Collections.Add(collection);
         await db.SaveChangesAsync();
         return collection;
@@ -34,26 +50,33 @@ public class CollectionService(ApplicationDbContext db) : ICollectionService
 
     public async Task UpdateAsync(Collection collection)
     {
-        collection.CreatedAt = db.Entry(collection).OriginalValues.GetValue<DateTime>(nameof(Collection.CreatedAt));
-        db.Collections.Update(collection);
+        await using var db = await factory.CreateDbContextAsync();
+        var existing = await db.Collections.FindAsync(collection.Id);
+        if (existing is null) return;
+
+        existing.Name = collection.Name;
+        existing.Year = collection.Year;
+        existing.Season = collection.Season;
+        existing.Description = collection.Description;
+        existing.CoverImageUrl = collection.CoverImageUrl;
+        existing.IsPublished = collection.IsPublished;
         await db.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(int id)
     {
-        var collection = await db.Collections.FindAsync(id);
-        if (collection is not null)
-        {
-            db.Collections.Remove(collection);
-            await db.SaveChangesAsync();
-        }
+        await using var db = await factory.CreateDbContextAsync();
+        await db.CollectionItems.Where(i => i.CollectionId == id).ExecuteDeleteAsync();
+        await db.Collections.Where(c => c.Id == id).ExecuteDeleteAsync();
     }
 
     public async Task AddItemAsync(CollectionItem item)
     {
+        await using var db = await factory.CreateDbContextAsync();
         var maxOrder = await db.CollectionItems
             .Where(i => i.CollectionId == item.CollectionId)
             .MaxAsync(i => (int?)i.Order) ?? -1;
+        item.Id = 0;
         item.Order = maxOrder + 1;
         db.CollectionItems.Add(item);
         await db.SaveChangesAsync();
@@ -61,22 +84,22 @@ public class CollectionService(ApplicationDbContext db) : ICollectionService
 
     public async Task UpdateItemAsync(CollectionItem item)
     {
-        db.CollectionItems.Update(item);
-        await db.SaveChangesAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        await db.CollectionItems.Where(i => i.Id == item.Id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(i => i.Title, item.Title)
+                .SetProperty(i => i.Description, item.Description));
     }
 
     public async Task DeleteItemAsync(int itemId)
     {
-        var item = await db.CollectionItems.FindAsync(itemId);
-        if (item is not null)
-        {
-            db.CollectionItems.Remove(item);
-            await db.SaveChangesAsync();
-        }
+        await using var db = await factory.CreateDbContextAsync();
+        await db.CollectionItems.Where(i => i.Id == itemId).ExecuteDeleteAsync();
     }
 
     public async Task ReorderItemsAsync(int collectionId, List<int> orderedItemIds)
     {
+        await using var db = await factory.CreateDbContextAsync();
         var items = await db.CollectionItems
             .Where(i => i.CollectionId == collectionId)
             .ToListAsync();

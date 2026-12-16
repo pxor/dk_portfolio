@@ -4,7 +4,8 @@
 <PageTitle>Contact — DK</PageTitle>
 
 <section class="page-header">
-    <h1 class="page-title">Contact</h1>
+    <p class="page-eyebrow" data-reveal>Get in touch</p>
+    <h1 class="page-title" data-reveal style="--i:1">Contact</h1>
 </section>
 
 <section class="contact-content section">
@@ -12,35 +13,35 @@
     {
         @if (!string.IsNullOrEmpty(_contact.ContactNote))
         {
-            <p class="contact-note">@_contact.ContactNote</p>
+            <p class="contact-note" data-reveal>@_contact.ContactNote</p>
         }
 
         <div class="contact-details">
             @if (!string.IsNullOrEmpty(_contact.Email))
             {
-                <div class="contact-item">
+                <div class="contact-item" data-reveal style="--i:@(Math.Min(_n++, 5))">
                     <span class="contact-label">Email</span>
                     <a href="mailto:@_contact.Email" class="contact-value">@_contact.Email</a>
                 </div>
             }
             @if (!string.IsNullOrEmpty(_contact.Instagram))
             {
-                <div class="contact-item">
+                <div class="contact-item" data-reveal style="--i:@(Math.Min(_n++, 5))">
                     <span class="contact-label">Instagram</span>
-                    <a href="https://instagram.com/@_contact.Instagram.TrimStart('@')" target="_blank" rel="noopener" class="contact-value">
+                    <a href="https://instagram.com/@Uri.EscapeDataString(_contact.Instagram.TrimStart('@'))" target="_blank" rel="noopener" class="contact-value">
                         @@@_contact.Instagram.TrimStart('@')
                     </a>
                 </div>
             }
             @if (!string.IsNullOrEmpty(_contact.AgencyName))
             {
-                <div class="contact-item">
+                <div class="contact-item" data-reveal style="--i:@(Math.Min(_n++, 5))">
                     <span class="contact-label">Agency</span>
                     <span class="contact-value">@_contact.AgencyName</span>
                 </div>
                 @if (!string.IsNullOrEmpty(_contact.AgencyEmail))
                 {
-                    <div class="contact-item">
+                    <div class="contact-item" data-reveal style="--i:@(Math.Min(_n++, 5))">
                         <span class="contact-label">Agency Email</span>
                         <a href="mailto:@_contact.AgencyEmail" class="contact-value">@_contact.AgencyEmail</a>
                     </div>
@@ -48,7 +49,7 @@
             }
             @if (!string.IsNullOrEmpty(_contact.PhoneNumber))
             {
-                <div class="contact-item">
+                <div class="contact-item" data-reveal style="--i:@(Math.Min(_n++, 5))">
                     <span class="contact-label">Phone</span>
                     <a href="tel:@_contact.PhoneNumber" class="contact-value">@_contact.PhoneNumber</a>
                 </div>
@@ -59,6 +60,7 @@
 
 @code {
     private DKPortfolio.Web.Data.Models.ContactInfo? _contact;
+    private int _n;
 
     protected override async Task OnInitializedAsync()
     {

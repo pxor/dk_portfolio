@@ -1,0 +1,27 @@
+<a href="/collections/@Collection.Id" class="collection-card" data-reveal style="--i:@(Index % 3)">
+    <div class="collection-card-image">
+        @if (!string.IsNullOrEmpty(Collection.CoverImageUrl))
+        {
+            <img src="@Collection.CoverImageUrl" alt="@Collection.Name" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <div class="collection-card-placeholder"></div>
+        }
+        <span class="collection-card-cta">View <i class="arrow" aria-hidden="true"></i></span>
+    </div>
+    <div class="collection-card-info">
+        <p class="collection-card-season"><span>@((Index + 1).ToString("00"))</span> @Collection.Season @Collection.Year</p>
+        <h3 class="collection-card-name">@Collection.Name</h3>
+        @if (ShowDescription && !string.IsNullOrEmpty(Collection.Description))
+        {
+            <p class="collection-card-desc">@Collection.Description</p>
+        }
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public Collection Collection { get; set; } = null!;
+    [Parameter] public int Index { get; set; }
+    [Parameter] public bool ShowDescription { get; set; }
+}

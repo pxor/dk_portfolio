@@ -1,19 +1,23 @@
 @page "/admin/contact"
 @layout DKPortfolio.Web.Components.Layout.AdminLayout
-@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject IContentService ContentSvc
+@inject ToastService Toasts
 
 <PageTitle>Edit Contact — DK Admin</PageTitle>
 
 <div class="admin-page-header">
-    <h1>Contact Info</h1>
+    <div>
+        <p class="admin-eyebrow">Content</p>
+        <h1>Contact info</h1>
+    </div>
 </div>
 
 @if (_model is not null)
 {
     <EditForm Model="_model" OnValidSubmit="HandleSubmit" class="admin-form">
         <DataAnnotationsValidator />
+        <ValidationSummary class="admin-validation-summary" />
 
         <div class="form-group">
             <label>Contact Note</label>
@@ -50,12 +54,8 @@
 
         <div class="form-actions">
             <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
-                @(_saving ? "Saving..." : "Save")
+                @(_saving ? "Saving…" : "Save")
             </button>
-            @if (_saved)
-            {
-                <span class="admin-save-success">Saved!</span>
-            }
         </div>
     </EditForm>
 }
@@ -63,7 +63,6 @@
 @code {
     private DKPortfolio.Web.Data.Models.ContactInfo? _model;
     private bool _saving;
-    private bool _saved;
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,9 +73,15 @@
     {
         if (_model is null) return;
         _saving = true;
-        await ContentSvc.SaveContactAsync(_model);
-        _saving = false;
-        _saved = true;
-        _ = Task.Delay(2000).ContinueWith(_ => { _saved = false; InvokeAsync(StateHasChanged); });
+        try
+        {
+            await ContentSvc.SaveContactAsync(_model);
+            Toasts.Success("Contact info saved");
+        }
+        catch (Exception)
+        {
+            Toasts.Error("Couldn't save. Please try again.");
+        }
+        finally { _saving = false; }
     }
 }

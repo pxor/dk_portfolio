@@ -33,3 +33,6 @@ result
 .DS_Store
 Thumbs.db
 CLAUDE.md
+
+# Local share credentials
+.share.env

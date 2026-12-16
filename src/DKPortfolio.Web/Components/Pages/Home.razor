@@ -5,65 +5,88 @@
 <PageTitle>DK — Designer Portfolio</PageTitle>
 
 <section class="hero">
+    <div class="hero-media" data-parallax="0.9" data-pan="1"></div>
     <div class="hero-content">
         <p class="hero-subtitle">Fashion Designer</p>
-        <h1 class="hero-title">DK</h1>
-        <a href="/collections" class="hero-cta">View Collections</a>
+        <h1 class="hero-title" aria-label="DK"><span aria-hidden="true" style="--i:0">D</span><span aria-hidden="true" style="--i:1">K</span></h1>
+        <a href="/collections" class="hero-cta"><span>View collections</span><i class="arrow" aria-hidden="true"></i></a>
     </div>
-    <div class="hero-scroll-indicator">
-        <span>Scroll</span>
+    <div class="hero-scroll-indicator" aria-hidden="true">
+        <span>Scroll</span><i></i>
     </div>
 </section>
 
-@if (_latestCollections.Count > 0)
+@if (_all.Count > 0)
+{
+    <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+            @for (var rep = 0; rep < 2; rep++)
+            {
+                <div class="marquee-group">
+                    @foreach (var c in _all)
+                    {
+                        <span>@c.Name</span><em>@c.Season @c.Year</em>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (_latest.Count > 0)
 {
     <section class="home-collections section">
-        <div class="section-header">
-            <h2 class="section-title">Latest Collections</h2>
-            <a href="/collections" class="section-link">View All</a>
+        <div class="section-header" data-reveal>
+            <h2 class="section-title">Latest collections</h2>
+            <a href="/collections" class="section-link">View all <i class="arrow" aria-hidden="true"></i></a>
         </div>
         <div class="collection-grid">
-            @foreach (var col in _latestCollections)
+            @for (var i = 0; i < _latest.Count; i++)
             {
-                <a href="/collections/@col.Id" class="collection-card">
-                    <div class="collection-card-image">
-                        @if (!string.IsNullOrEmpty(col.CoverImageUrl))
-                        {
-                            <img src="@col.CoverImageUrl" alt="@col.Name" loading="lazy" />
-                        }
-                        else
-                        {
-                            <div class="collection-card-placeholder"></div>
-                        }
-                    </div>
-                    <div class="collection-card-info">
-                        <p class="collection-card-season">@col.Season @col.Year</p>
-                        <h3 class="collection-card-name">@col.Name</h3>
-                    </div>
-                </a>
+                <CollectionCard Collection="_latest[i]" Index="i" />
             }
         </div>
     </section>
 }
 
-@if (_about is not null && !string.IsNullOrEmpty(_about.DesignerStatement))
+@if (_feature is not null)
+{
+    <a href="/collections/@_feature.Id" class="panorama" aria-label="@_feature.Name — view collection">
+        <img src="@_feature.CoverImageUrl" alt="" loading="lazy" decoding="async" data-parallax="0.8" data-pan="1" />
+        <div class="panorama-copy">
+            <p class="collection-hero-season" data-reveal>@_feature.Season @_feature.Year</p>
+            <h2 class="panorama-title" data-reveal style="--i:1">@_feature.Name</h2>
+            <span class="panorama-cta" data-reveal style="--i:2">View the collection <i class="arrow" aria-hidden="true"></i></span>
+        </div>
+    </a>
+}
+
+@if (_statementWords.Length > 0)
 {
     <section class="home-statement section">
-        <blockquote class="designer-statement">
-            @_about.DesignerStatement
+        <blockquote class="designer-statement" data-reveal-words>
+            @for (var i = 0; i < _statementWords.Length; i++)
+            {
+                <span class="word" style="--w:@Math.Min(i, 40)">@_statementWords[i]</span>
+            }
         </blockquote>
-        <a href="/about" class="statement-link">About the Designer</a>
+        <a href="/about" class="statement-link" data-reveal>About the designer <i class="arrow" aria-hidden="true"></i></a>
     </section>
 }
 
 @code {
-    private List<Collection> _latestCollections = [];
-    private DKPortfolio.Web.Data.Models.AboutContent? _about;
+    private List<Collection> _all = [];
+    private List<Collection> _latest = [];
+    private Collection? _feature;
+    private string[] _statementWords = [];
 
     protected override async Task OnInitializedAsync()
     {
-        var all = await CollectionSvc.GetPublishedAsync();
-        _latestCollections = all.Take(3).ToList();
-        _about = await ContentSvc.GetAboutAsync();
+        _all = await CollectionSvc.GetPublishedAsync();
+        _latest = _all.Take(3).ToList();
+        _feature = _all.FirstOrDefault(c => !string.IsNullOrEmpty(c.CoverImageUrl));
+        var about = await ContentSvc.GetAboutAsync();
+        _statementWords = (about?.DesignerStatement ?? "")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 }

@@ -1,15 +1,18 @@
 @page "/admin/collections/create"
 @layout DKPortfolio.Web.Components.Layout.AdminLayout
-@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject ICollectionService CollectionSvc
 @inject ImageUploadService ImageSvc
 @inject NavigationManager Nav
+@inject ToastService Toasts
 
 <PageTitle>New Collection — DK Admin</PageTitle>
 
 <div class="admin-page-header">
-    <h1>New Collection</h1>
+    <div>
+        <p class="admin-eyebrow">Collections</p>
+        <h1>New collection</h1>
+    </div>
     <a href="/admin/collections" class="admin-btn">Back</a>
 </div>
 
@@ -17,22 +20,20 @@
     <DataAnnotationsValidator />
     <ValidationSummary class="admin-validation-summary" />
 
-    <div class="form-row">
-        <div class="form-group">
-            <label>Collection Name</label>
-            <InputText @bind-Value="_model.Name" class="form-input" placeholder="e.g. Silhouettes of Tomorrow" />
-            <ValidationMessage For="() => _model.Name" />
-        </div>
+    <div class="form-group">
+        <label for="c-name">Collection name</label>
+        <InputText id="c-name" @bind-Value="_model.Name" class="form-input" placeholder="e.g. Silhouettes of Tomorrow" />
+        <ValidationMessage For="() => _model.Name" />
     </div>
 
     <div class="form-row form-row-2">
         <div class="form-group">
-            <label>Year</label>
-            <InputNumber @bind-Value="_model.Year" class="form-input" />
+            <label for="c-year">Year</label>
+            <InputNumber id="c-year" @bind-Value="_model.Year" class="form-input" />
         </div>
         <div class="form-group">
-            <label>Season</label>
-            <InputSelect @bind-Value="_model.Season" class="form-input form-select">
+            <label for="c-season">Season</label>
+            <InputSelect id="c-season" @bind-Value="_model.Season" class="form-input form-select">
                 <option value="SS">Spring / Summer (SS)</option>
                 <option value="AW">Autumn / Winter (AW)</option>
                 <option value="RS">Resort (RS)</option>
@@ -42,14 +43,15 @@
     </div>
 
     <div class="form-group">
-        <label>Description</label>
-        <InputTextArea @bind-Value="_model.Description" class="form-input form-textarea" rows="5"
+        <label for="c-desc">Description</label>
+        <InputTextArea id="c-desc" @bind-Value="_model.Description" class="form-input form-textarea" rows="5"
                        placeholder="Describe the collection's inspiration, materials, and themes..." />
     </div>
 
     <div class="form-group">
-        <label>Cover Image</label>
-        <InputFile OnChange="HandleCoverImage" class="form-file-input" accept="image/*" />
+        <label>Cover image</label>
+        <InputFile OnChange="HandleCoverImage" class="form-file-input" accept="image/jpeg,image/png,image/webp,image/avif" />
+        @if (_uploading) { <p class="admin-saving-indicator">Uploading…</p> }
         @if (!string.IsNullOrEmpty(_model.CoverImageUrl))
         {
             <div class="image-preview">
@@ -65,21 +67,29 @@
     </div>
 
     <div class="form-actions">
-        <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
-            @(_saving ? "Saving..." : "Create Collection")
+        <button type="submit" class="admin-btn admin-btn-primary" disabled="@(_saving || _uploading)">
+            @(_saving ? "Saving…" : "Create collection")
         </button>
     </div>
 </EditForm>
 
 @code {
-    private Collection _model = new() { Year = DateTime.UtcNow.Year, Season = "SS" };
+    private readonly Collection _model = new() { Year = DateTime.UtcNow.Year, Season = "SS" };
     private bool _saving;
+    private bool _uploading;
 
     private async Task HandleCoverImage(InputFileChangeEventArgs e)
     {
-        var url = await ImageSvc.UploadAsync(e.File);
-        if (url is not null)
+        _uploading = true;
+        try
+        {
+            var url = await ImageSvc.UploadAsync(e.File);
+            ImageSvc.DeleteImage(_model.CoverImageUrl);
             _model.CoverImageUrl = url;
+        }
+        catch (ImageUploadException ex) { Toasts.Error(ex.Message); }
+        catch (IOException) { Toasts.Error("That upload didn't complete. Please try again."); }
+        finally { _uploading = false; }
     }
 
     private void RemoveCover()
@@ -91,7 +101,16 @@
     private async Task HandleSubmit()
     {
         _saving = true;
-        await CollectionSvc.CreateAsync(_model);
-        Nav.NavigateTo("/admin/collections");
+        try
+        {
+            var created = await CollectionSvc.CreateAsync(_model);
+            Toasts.Success("Collection created — now add your lookbook images");
+            Nav.NavigateTo($"/admin/collections/{created.Id}/edit");
+        }
+        catch (Exception)
+        {
+            _saving = false;
+            Toasts.Error("Couldn't save the collection. Please try again.");
+        }
     }
 }

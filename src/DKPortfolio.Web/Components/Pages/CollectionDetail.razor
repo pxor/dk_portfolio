@@ -2,43 +2,39 @@
 @inject ICollectionService CollectionSvc
 @inject NavigationManager Nav
 
-@if (_collection is null)
-{
-    <p class="loading">Loading...</p>
-}
-else
+@if (_collection is not null)
 {
     <PageTitle>@_collection.Name — DK</PageTitle>
 
     <section class="collection-hero">
         @if (!string.IsNullOrEmpty(_collection.CoverImageUrl))
         {
-            <img class="collection-hero-image" src="@_collection.CoverImageUrl" alt="@_collection.Name" />
+            <img class="collection-hero-image" src="@_collection.CoverImageUrl" alt="@_collection.Name" data-parallax="0.8" data-pan="1" />
         }
         <div class="collection-hero-overlay">
-            <p class="collection-hero-season">@_collection.Season @_collection.Year</p>
-            <h1 class="collection-hero-title">@_collection.Name</h1>
+            <p class="collection-hero-season" data-reveal>@_collection.Season @_collection.Year</p>
+            <h1 class="collection-hero-title" data-reveal style="--i:1">@_collection.Name</h1>
         </div>
     </section>
 
     @if (!string.IsNullOrEmpty(_collection.Description))
     {
         <section class="collection-description section">
-            <div class="collection-description-inner">
+            <div class="collection-description-inner" data-reveal>
                 <p>@_collection.Description</p>
             </div>
         </section>
     }
 
-    @if (_collection.Items.Count > 0)
+    @if (_lookbookItems.Count > 0)
     {
         <section class="collection-items section">
             <LookbookGallery Items="_lookbookItems" />
         </section>
     }
 
-    <div class="back-link section">
-        <a href="/collections">All Collections</a>
+    <div class="back-link section" data-reveal>
+        <a href="/collections"><i class="arrow arrow--back" aria-hidden="true"></i> All collections</a>
     </div>
 }
 
@@ -53,6 +49,7 @@ else
         _collection = await CollectionSvc.GetByIdAsync(Id);
         if (_collection is null || !_collection.IsPublished)
         {
+            _collection = null;
             Nav.NavigateTo("/collections");
             return;
         }

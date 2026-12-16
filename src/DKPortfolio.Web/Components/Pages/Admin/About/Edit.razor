@@ -1,37 +1,48 @@
 @page "/admin/about"
 @layout DKPortfolio.Web.Components.Layout.AdminLayout
-@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 @inject IContentService ContentSvc
 @inject ImageUploadService ImageSvc
+@inject ToastService Toasts
 
 <PageTitle>Edit About — DK Admin</PageTitle>
 
 <div class="admin-page-header">
-    <h1>About Page</h1>
+    <div>
+        <p class="admin-eyebrow">Content</p>
+        <h1>About page</h1>
+    </div>
 </div>
 
-@if (_model is not null)
+@if (_model is null)
+{
+    <div class="admin-form">
+        <span class="skeleton skeleton-input skeleton-tall"></span>
+        <span class="skeleton skeleton-input skeleton-tall"></span>
+    </div>
+}
+else
 {
     <EditForm Model="_model" OnValidSubmit="HandleSubmit" class="admin-form">
         <DataAnnotationsValidator />
         <ValidationSummary class="admin-validation-summary" />
 
         <div class="form-group">
-            <label>Designer Statement</label>
-            <InputTextArea @bind-Value="_model.DesignerStatement" class="form-input form-textarea" rows="3"
+            <label for="a-statement">Designer statement</label>
+            <InputTextArea id="a-statement" @bind-Value="_model.DesignerStatement" class="form-input form-textarea" rows="3"
                            placeholder="A short statement that appears on the home page and about page..." />
         </div>
 
         <div class="form-group">
-            <label>Bio</label>
-            <InputTextArea @bind-Value="_model.Bio" class="form-input form-textarea" rows="12"
+            <label for="a-bio">Bio</label>
+            <InputTextArea id="a-bio" @bind-Value="_model.Bio" class="form-input form-textarea" rows="12"
                            placeholder="Full biography. Separate paragraphs with a blank line." />
         </div>
 
         <div class="form-group">
-            <label>Portrait Photo</label>
-            <InputFile OnChange="HandlePortraitUpload" class="form-file-input" accept="image/*" />
+            <label>Portrait photo</label>
+            <InputFile OnChange="HandlePortraitUpload" class="form-file-input" accept="image/jpeg,image/png,image/webp,image/avif" />
+            @if (_uploading) { <p class="admin-saving-indicator">Uploading…</p> }
             @if (!string.IsNullOrEmpty(_model.PortraitImageUrl))
             {
                 <div class="image-preview">
@@ -42,13 +53,9 @@
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="admin-btn admin-btn-primary" disabled="@_saving">
-                @(_saving ? "Saving..." : "Save")
+            <button type="submit" class="admin-btn admin-btn-primary" disabled="@(_saving || _uploading)">
+                @(_saving ? "Saving…" : "Save")
             </button>
-            @if (_saved)
-            {
-                <span class="admin-save-success">Saved!</span>
-            }
         </div>
     </EditForm>
 }
@@ -56,7 +63,7 @@
 @code {
     private DKPortfolio.Web.Data.Models.AboutContent? _model;
     private bool _saving;
-    private bool _saved;
+    private bool _uploading;
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,9 +72,17 @@
 
     private async Task HandlePortraitUpload(InputFileChangeEventArgs e)
     {
-        var url = await ImageSvc.UploadAsync(e.File);
-        if (url is not null && _model is not null)
+        if (_model is null) return;
+        _uploading = true;
+        try
+        {
+            var url = await ImageSvc.UploadAsync(e.File);
+            ImageSvc.DeleteImage(_model.PortraitImageUrl);
             _model.PortraitImageUrl = url;
+        }
+        catch (ImageUploadException ex) { Toasts.Error(ex.Message); }
+        catch (IOException) { Toasts.Error("That upload didn't complete. Please try again."); }
+        finally { _uploading = false; }
     }
 
     private void RemovePortrait()
@@ -81,9 +96,15 @@
     {
         if (_model is null) return;
         _saving = true;
-        await ContentSvc.SaveAboutAsync(_model);
-        _saving = false;
-        _saved = true;
-        _ = Task.Delay(2000).ContinueWith(_ => { _saved = false; InvokeAsync(StateHasChanged); });
+        try
+        {
+            await ContentSvc.SaveAboutAsync(_model);
+            Toasts.Success("About page saved");
+        }
+        catch (Exception)
+        {
+            Toasts.Error("Couldn't save. Please try again.");
+        }
+        finally { _saving = false; }
     }
 }

@@ -3,7 +3,8 @@
 @code {
     protected override void OnInitialized()
     {
-        var returnUrl = Uri.EscapeDataString(Nav.Uri);
+        // Relative path only — never round-trip an absolute URL through returnUrl.
+        var returnUrl = Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri));
         Nav.NavigateTo($"/admin/login?returnUrl={returnUrl}", forceLoad: true);
     }
 }

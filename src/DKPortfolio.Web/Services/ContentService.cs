@@ -4,13 +4,17 @@ using DKPortfolio.Web.Data.Models;
 
 namespace DKPortfolio.Web.Services;
 
-public class ContentService(ApplicationDbContext db) : IContentService
+public class ContentService(IDbContextFactory<ApplicationDbContext> factory) : IContentService
 {
-    public Task<AboutContent?> GetAboutAsync() =>
-        db.AboutContents.FirstOrDefaultAsync();
+    public async Task<AboutContent?> GetAboutAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.AboutContents.AsNoTracking().FirstOrDefaultAsync();
+    }
 
     public async Task SaveAboutAsync(AboutContent about)
     {
+        await using var db = await factory.CreateDbContextAsync();
         about.UpdatedAt = DateTime.UtcNow;
         if (about.Id == 0)
             db.AboutContents.Add(about);
@@ -19,11 +23,15 @@ public class ContentService(ApplicationDbContext db) : IContentService
         await db.SaveChangesAsync();
     }
 
-    public Task<ContactInfo?> GetContactAsync() =>
-        db.ContactInfos.FirstOrDefaultAsync();
+    public async Task<ContactInfo?> GetContactAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.ContactInfos.AsNoTracking().FirstOrDefaultAsync();
+    }
 
     public async Task SaveContactAsync(ContactInfo contact)
     {
+        await using var db = await factory.CreateDbContextAsync();
         contact.UpdatedAt = DateTime.UtcNow;
         if (contact.Id == 0)
             db.ContactInfos.Add(contact);
